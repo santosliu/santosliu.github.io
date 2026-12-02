@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Clean Threads URL Parameters (Dynamic)
 // @namespace    http://tampermonkey.net/
-// @version      1.4
+// @version      1.5
 // @description  Threads 網址自動移除 xmt、slof 追蹤參數（含 SPA 內部跳轉、複製連結）
 // @author       santosliu
 // @match        https://www.threads.net/*
@@ -10,6 +10,8 @@
 // @downloadURL  https://santosliu.github.io/userscripts/clean-threads-params.user.js
 // @updateURL    https://santosliu.github.io/userscripts/clean-threads-params.user.js
 // @grant        none
+// @sandbox      raw
+// @inject-into  page
 // ==/UserScript==
 
 (function() {
