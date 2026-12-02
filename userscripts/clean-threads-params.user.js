@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Clean Threads URL Parameters (Dynamic)
 // @namespace    http://tampermonkey.net/
-// @version      1.3
-// @description  Threads 網址自動移除 xmt、slof 追蹤參數（含 SPA 內部跳轉）
+// @version      1.4
+// @description  Threads 網址自動移除 xmt、slof 追蹤參數（含 SPA 內部跳轉、複製連結）
 // @author       santosliu
 // @match        https://www.threads.net/*
 // @match        https://www.threads.com/*
@@ -15,45 +15,65 @@
 (function() {
     'use strict';
 
-    function cleanURL() {
-        const url = new URL(window.location.href);
-        let changed = false;
+    const PARAMS = ['xmt', 'slof'];
 
-        // 定義你要刪除的參數列表
-        const paramsToDelete = ['xmt', 'slof'];
-
-        paramsToDelete.forEach(param => {
-            if (url.searchParams.has(param)) {
-                url.searchParams.delete(param);
-                changed = true;
-            }
-        });
-
-        if (changed) {
-            window.history.replaceState({}, '', url.toString());
+    // 回傳移除追蹤參數後的網址；沒變就回傳原字串
+    function stripURL(href) {
+        try {
+            const url = new URL(href, location.href);
+            let changed = false;
+            PARAMS.forEach(p => {
+                if (url.searchParams.has(p)) {
+                    url.searchParams.delete(p);
+                    changed = true;
+                }
+            });
+            return changed ? url.toString() : href;
+        } catch (e) {
+            return href;
         }
     }
 
-    // 注入當下立即清一次（document-start 時網址已可讀，不等事件）
-    cleanURL();
+    function cleanURL() {
+        const cleaned = stripURL(location.href);
+        if (cleaned !== location.href) {
+            origReplace.call(history, history.state, '', cleaned);
+        }
+    }
 
-    // 1. 網頁剛載入時檢查一次
+    // 掛在 History.prototype 上，Threads 不論用哪種方式呼叫都會被攔到
+    const origPush = History.prototype.pushState;
+    const origReplace = History.prototype.replaceState;
+    History.prototype.pushState = function(state, title, url) {
+        return origPush.call(this, state, title, url == null ? url : stripURL(String(url)));
+    };
+    History.prototype.replaceState = function(state, title, url) {
+        return origReplace.call(this, state, title, url == null ? url : stripURL(String(url)));
+    };
+
+    cleanURL();
     window.addEventListener('DOMContentLoaded', cleanURL);
     window.addEventListener('load', cleanURL);
-
-    // 2. 監聽 URL 變化（針對單頁應用 SPA 如 Threads）
-    const originalPushState = history.pushState;
-    history.pushState = function() {
-        originalPushState.apply(this, arguments);
-        cleanURL();
-    };
-
-    const originalReplaceState = history.replaceState;
-    history.replaceState = function() {
-        originalReplaceState.apply(this, arguments);
-        cleanURL();
-    };
-
     window.addEventListener('popstate', cleanURL);
+    // Chrome 的 Navigation API：任何站內跳轉完成後再清一次
+    if (window.navigation) navigation.addEventListener('navigatesuccess', cleanURL);
 
+    // 「複製連結」：清掉寫入剪貼簿文字中的 Threads 網址參數
+    const THREADS_URL = /https?:\/\/(?:www\.)?threads\.(?:com|net)\/[^\s"'<>]+/g;
+    const cleanText = text => typeof text === 'string' ? text.replace(THREADS_URL, stripURL) : text;
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        const origWrite = navigator.clipboard.writeText.bind(navigator.clipboard);
+        navigator.clipboard.writeText = text => origWrite(cleanText(text));
+    }
+
+    // 舊式 execCommand('copy') 或手動選取複製
+    document.addEventListener('copy', e => {
+        const sel = String(window.getSelection());
+        const cleaned = cleanText(sel);
+        if (cleaned !== sel) {
+            e.clipboardData.setData('text/plain', cleaned);
+            e.preventDefault();
+        }
+    });
 })();
