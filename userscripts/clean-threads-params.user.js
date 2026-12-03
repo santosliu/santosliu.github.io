@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Clean Threads URL Parameters (Dynamic)
 // @namespace    http://tampermonkey.net/
-// @version      1.5
-// @description  Threads 網址自動移除 xmt、slof 追蹤參數（含 SPA 內部跳轉、複製連結）
+// @version      1.6
+// @description  Threads 網址自動移除 xmt、slof、hpir、http_ref 追蹤參數（含 SPA 內部跳轉、複製連結）
 // @author       santosliu
 // @match        https://www.threads.net/*
 // @match        https://www.threads.com/*
@@ -17,7 +17,7 @@
 (function() {
     'use strict';
 
-    const PARAMS = ['xmt', 'slof'];
+    const PARAMS = ['xmt', 'slof', 'hpir', 'http_ref'];
 
     // 回傳移除追蹤參數後的網址；沒變就回傳原字串
     function stripURL(href) {
