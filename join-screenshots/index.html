@@ -114,11 +114,18 @@ function makeShot(img) {
   const move = d => { const i = shots.indexOf(s); shots.splice(i, 1); shots.splice(i + d, 0, s); render(); };
 
   for (const h of s.handles) {
-    h.onpointerdown = e => { e.preventDefault(); h.setPointerCapture(e.pointerId); };
+    const k = h.dataset.k;
+    let grab = 0;   // 按下時指標與橫線的距離，拖曳時扣掉，線才不會跳到指標位置
+    h.onpointerdown = e => {
+      e.preventDefault();
+      const box = el.getBoundingClientRect();
+      grab = e.clientY - (box.top + ratio(s)[k] * box.height);
+      h.setPointerCapture(e.pointerId);
+    };
     h.onpointermove = e => {
       if (!h.hasPointerCapture(e.pointerId)) return;
-      const box = el.getBoundingClientRect(), r = ratio(s), v = (e.clientY - box.top) / box.height;
-      if (h.dataset.k === 'top') r.top = clamp(v, 0, r.bottom); else r.bottom = clamp(v, r.top, 1);
+      const box = el.getBoundingClientRect(), r = ratio(s), v = (e.clientY - grab - box.top) / box.height;
+      if (k === 'top') r.top = clamp(v, 0, r.bottom); else r.bottom = clamp(v, r.top, 1);
       layout();
     };
     h.onlostpointercapture = draw;   // ponytail: 放開才重畫預覽，拖曳中只動遮罩；圖很多也不卡
