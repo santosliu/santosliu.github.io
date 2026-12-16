@@ -1,46 +1,192 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
-
 <head>
-        <meta charset=utf-8>
-        <meta http-equiv=X-UA-Compatible content="IE=edge">
-        <meta name=viewport content="width=device-width,initial-scale=1">
-        <title>影片字幕截圖拼接</title>
-        <meta name=msapplication-tap-highlight content=no>
-        <meta name=theme-color content=#2196f3>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>影片字幕截圖拼接</title>
+<style>
+  :root { color-scheme: light dark; --accent: #5D5CDE; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+  h1 { text-align: center; margin: 0 0 8px; }
+  .hint { text-align: center; font-size: .9rem; opacity: .7; margin: 0 0 24px; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+  button, .btn { font: inherit; padding: 8px 16px; background: var(--accent); color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+  button:disabled { opacity: .3; cursor: default; }
+  .btn { display: block; text-align: center; padding: 14px; }
+  .btn:focus-within { outline: 2px solid; outline-offset: 2px; }
+  .btn input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 
-        <link href=css/app.de1a75d55cba0e5e59828c244e2ccc02.css rel=stylesheet>
-        <style>
-                /* #app 原本是 height:100%，會把 footer 擠出視窗外，改由 body 當 flex 容器分配空間 */
-                body {
-                        display: flex;
-                        flex-direction: column;
-                }
-                footer {
-                        flex: none;
-                        padding: 12px;
-                        text-align: center;
-                        font-size: .85em;
-                        line-height: 1.8;
-                        color: #888;
-                        background: #fafafa;
-                }
-                footer a {
-                        color: #888;
-                        text-decoration: underline;
-                }
-        </style>
+  .shot { position: relative; margin-bottom: 20px; user-select: none; --h: var(--accent); }
+  .shot.local { --h: #f59e0b; }
+  .shot img { display: block; width: 100%; border-radius: 8px; pointer-events: none; }
+  .shade { position: absolute; left: 0; right: 0; background: #000a; pointer-events: none; }
+  .shade.t { top: 0; border-radius: 8px 8px 0 0; }
+  .shade.b { bottom: 0; border-radius: 0 0 8px 8px; }
+  /* 把手：28px 高的觸控區，中間一條線加一顆握把 */
+  .h { position: absolute; left: 0; right: 0; height: 28px; margin-top: -14px; cursor: ns-resize; touch-action: none; }
+  .h::before { content: ''; position: absolute; left: 0; right: 0; top: 13px; height: 2px; background: var(--h); }
+  .h::after { content: ''; position: absolute; left: 50%; top: 8px; width: 48px; height: 12px; margin-left: -24px; border-radius: 6px; background: var(--h); border: 2px solid #fff; }
+  .h.off { opacity: .35; }
+  .acts { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; }
+  .acts button { padding: 4px 10px; background: #000a; font-size: .85rem; }
+  .shot.local .solo { background: #f59e0b; color: #000; }
+
+  #side { position: sticky; top: 16px; }
+  #preview { max-height: 75vh; overflow: auto; border-radius: 8px; margin-bottom: 12px; border: 1px solid #8884; }
+  #preview canvas { display: block; width: 100%; }
+  #side button { width: 100%; padding: 14px; }
+  footer { margin-top: 32px; text-align: center; font-size: .85rem; opacity: .7; line-height: 1.8; }
+  footer a { color: inherit; }
+  @media (max-width: 700px) {
+    main { grid-template-columns: 1fr; }
+    #side { position: static; }
+  }
+</style>
 </head>
-
 <body>
-        <div id=app></div>
-        <footer>
-                <a href="https://santosliu.github.io/">← 回首頁</a><br>
-                改作自 <a href="https://github.com/zhanghai/join-screenshots.zhanghai.me" target="_blank" rel="noopener">zhanghai/join-screenshots</a>
-        </footer>
-        <script type=text/javascript src=js/manifest.22ecc124ea5e0ddefcfb.js></script>
-        <script type=text/javascript src=js/vendor.16d0216a3834a327dc14.js></script>
-        <script type=text/javascript src=js/app.6bbe296422ccf09098f1.js></script>
-</body>
+<h1>截圖拼接</h1>
+<p class="hint">把多張影片截圖接成一張字幕長圖。拖曳橫線框出字幕區域：第一張保留上方畫面，之後每張只留字幕。</p>
 
+<main>
+  <div>
+    <div id="list"></div>
+    <label class="btn"><input type="file" id="file" accept="image/*" multiple>＋ 新增截圖（可多選、拖放或貼上）</label>
+  </div>
+  <div id="side" hidden>
+    <div id="preview"><canvas id="cv"></canvas></div>
+    <button id="dl">下載拼接截圖</button>
+  </div>
+</main>
+
+<footer>
+  <a href="https://santosliu.github.io/">← 回首頁</a><br>
+  改作自 <a href="https://github.com/zhanghai/join-screenshots.zhanghai.me" target="_blank" rel="noopener">zhanghai/join-screenshots</a>
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+const shared = { top: 0.85, bottom: 1 };   // 所有截圖共用的字幕區域（佔圖高的比例）
+const shots = [];                          // { img, el, local: null | {top, bottom}, ... }
+const ratio = s => s.local || shared;
+
+// 算出每張圖要裁的來源範圍 (sy, sh) 與貼到輸出圖的位置 (dy, dh)。
+// 第一張一律從頂端開始，最後一張一律裁到底；輸出寬度統一為 W。
+function strips(items, W) {
+  let y = 0;
+  const parts = items.map((it, i) => {
+    const sy = i === 0 ? 0 : it.top * it.h;
+    const sh = (i === items.length - 1 ? it.h : it.bottom * it.h) - sy;
+    const dh = Math.round(sh / it.w * W);   // 取整數避免接縫出現半透明細線
+    const p = { sy, sh, dy: y, dh };
+    y += dh;
+    return p;
+  });
+  return { parts, height: y };
+}
+{
+  const a = { w: 200, h: 100, top: 0.8, bottom: 1 }, b = { w: 100, h: 50, top: 0.8, bottom: 0.9 };
+  const one = strips([a], 100), three = strips([a, b, a], 100);
+  console.assert(one.height === 50 && one.parts[0].sy === 0 && one.parts[0].sh === 100, 'strips 單張應保留整張');
+  console.assert(three.height === 50 + 5 + 10, 'strips 總高', three.height);
+  console.assert(three.parts[1].sy === 40 && three.parts[1].sh === 5 && three.parts[1].dy === 50, 'strips 中間張');
+  console.assert(three.parts[2].sy === 80 && three.parts[2].sh === 20, 'strips 最後一張裁到底');
+}
+
+function makeShot(img) {
+  const el = document.createElement('div');
+  el.className = 'shot';
+  el.innerHTML = `
+    <div class="shade t"></div><div class="shade b"></div>
+    <div class="h" data-k="top" title="拖曳調整字幕上緣，點兩下可單獨調整這張"></div>
+    <div class="h" data-k="bottom" title="拖曳調整字幕下緣，點兩下可單獨調整這張"></div>
+    <div class="acts">
+      <button class="solo" title="只調整這一張，不跟其他截圖連動">單獨調整</button>
+      <button class="up" title="上移" aria-label="上移">↑</button>
+      <button class="down" title="下移" aria-label="下移">↓</button>
+      <button class="del" title="移除" aria-label="移除">✕</button>
+    </div>`;
+  el.prepend(img);
+  const q = c => el.querySelector(c);
+  const s = { img, el, local: null, shadeT: q('.t'), shadeB: q('.b'), up: q('.up'), down: q('.down'), handles: [...el.querySelectorAll('.h')] };
+  const toggleLocal = () => { s.local = s.local ? null : { ...shared }; layout(); draw(); };
+  const move = d => { const i = shots.indexOf(s); shots.splice(i, 1); shots.splice(i + d, 0, s); render(); };
+
+  for (const h of s.handles) {
+    h.onpointerdown = e => { e.preventDefault(); h.setPointerCapture(e.pointerId); };
+    h.onpointermove = e => {
+      if (!h.hasPointerCapture(e.pointerId)) return;
+      const box = el.getBoundingClientRect(), r = ratio(s), v = (e.clientY - box.top) / box.height;
+      if (h.dataset.k === 'top') r.top = clamp(v, 0, r.bottom); else r.bottom = clamp(v, r.top, 1);
+      layout();
+    };
+    h.onlostpointercapture = draw;   // ponytail: 放開才重畫預覽，拖曳中只動遮罩；圖很多也不卡
+    h.ondblclick = toggleLocal;
+  }
+  q('.solo').onclick = toggleLocal;
+  s.up.onclick = () => move(-1);
+  s.down.onclick = () => move(1);
+  q('.del').onclick = () => { shots.splice(shots.indexOf(s), 1); URL.revokeObjectURL(img.src); render(); };
+  return s;
+}
+
+// 依目前比例更新每張截圖的遮罩、把手位置與按鈕狀態
+function layout() {
+  shots.forEach((s, i) => {
+    const r = ratio(s), first = i === 0, last = i === shots.length - 1;
+    s.el.classList.toggle('local', !!s.local);
+    s.shadeT.style.height = (first ? 0 : r.top * 100) + '%';
+    s.shadeB.style.height = (last ? 0 : (1 - r.bottom) * 100) + '%';
+    s.handles[0].style.top = r.top * 100 + '%';
+    s.handles[1].style.top = r.bottom * 100 + '%';
+    s.handles[0].classList.toggle('off', first);   // 第一張不裁上緣、最後一張不裁下緣
+    s.handles[1].classList.toggle('off', last);
+    s.up.disabled = first;
+    s.down.disabled = last;
+  });
+}
+
+function draw() {
+  $('side').hidden = !shots.length;
+  if (!shots.length) return;
+  const cv = $('cv'), W = Math.min(...shots.map(s => s.img.naturalWidth));
+  const { parts, height } = strips(shots.map(s => ({ w: s.img.naturalWidth, h: s.img.naturalHeight, ...ratio(s) })), W);
+  cv.width = W;
+  cv.height = height;
+  const ctx = cv.getContext('2d');
+  parts.forEach((p, i) => ctx.drawImage(shots[i].img, 0, p.sy, shots[i].img.naturalWidth, p.sh, 0, p.dy, W, p.dh));
+}
+
+function render() {
+  $('list').replaceChildren(...shots.map(s => s.el));
+  layout();
+  draw();
+}
+
+async function add(files) {
+  for (const f of files) {
+    if (!f.type.startsWith('image/')) continue;
+    const img = new Image();
+    img.src = URL.createObjectURL(f);
+    try { await img.decode(); } catch { URL.revokeObjectURL(img.src); continue; }   // 壞檔就跳過
+    shots.push(makeShot(img));
+  }
+  render();
+}
+
+$('file').onchange = e => { add([...e.target.files]); e.target.value = ''; };
+document.ondragover = e => e.preventDefault();
+document.ondrop = e => { e.preventDefault(); add([...e.dataTransfer.files]); };
+document.onpaste = e => add([...e.clipboardData.files]);
+
+$('dl').onclick = () => $('cv').toBlob(blob => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '拼接截圖.jpg';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}, 'image/jpeg', 0.95);
+</script>
+</body>
 </html>
