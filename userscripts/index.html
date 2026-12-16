@@ -1,87 +1,33 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>篡改猴腳本</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        body {
-            font-family: Arial, sans-serif;
-            background: linear-gradient(to bottom, #4facfe, #00f2fe);
-            color: #fff;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            text-align: center;
-            padding: 20px 0;
-        }
-        .container {
-            max-width: 600px;
-            width: 90%;
-            background: rgba(0, 0, 0, 0.5);
-            padding: 20px;
-            border-radius: 10px;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-        }
-        h1 {
-            font-size: 2em;
-            margin-bottom: 20px;
-        }
-        p {
-            margin-bottom: 20px;
-            font-size: 1.1em;
-        }
-        .links {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
-        .links a {
-            text-decoration: none;
-            color: #fff;
-            background: #0078d4;
-            padding: 10px 20px;
-            border-radius: 5px;
-            font-size: 1.1em;
-            font-weight: bold;
-            transition: background 0.3s ease;
-        }
-        .links a:hover {
-            background: #005bb5;
-        }
-        footer {
-            margin-top: 20px;
-            font-size: 0.9em;
-            color: #ccc;
-        }
-        footer a {
-            color: #ccc;
-            text-decoration: underline;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>篡改猴腳本</title>
+<style>
+  :root { color-scheme: light dark; --accent: #5D5CDE; }
+  body { font-family: system-ui, sans-serif; max-width: 560px; margin: 0 auto; padding: 32px 16px; }
+  h1 { text-align: center; margin: 0 0 8px; }
+  .hint { text-align: center; font-size: .9rem; opacity: .7; margin: 0 0 28px; }
+  .links { display: flex; flex-direction: column; gap: 10px; }
+  .links a { display: block; padding: 14px 16px; border: 1px solid #8884; border-radius: 8px; color: inherit; text-decoration: none; transition: border-color .15s, background .15s; }
+  .links a:hover, .links a:focus-visible { border-color: var(--accent); background: #5D5CDE1a; }
+  footer { margin-top: 32px; text-align: center; font-size: .85rem; opacity: .7; }
+  footer a { color: inherit; }
+</style>
 </head>
 <body>
-    <div class="container">
-        <h1>篡改猴腳本</h1>
-        <p>點擊連結後 Tampermonkey 會自動跳出安裝畫面</p>
-        <div class="links">
-            <a href="https://santosliu.github.io/userscripts/clean-utm.user.js">全站清除 UTM 追蹤參數</a>
-            <a href="https://santosliu.github.io/userscripts/clean-fb-rdid.user.js">Facebook 清除 rdid</a>
-            <a href="https://santosliu.github.io/userscripts/clean-threads-params.user.js">Threads 清除 xmt/slof</a>
-            <a href="https://santosliu.github.io/userscripts/clean-ig-params.user.js">Instagram 貼文清除問號參數</a>
-            <a href="https://santosliu.github.io/userscripts/clean-youtube-list.user.js">YouTube 清除播放清單參數</a>
-            <a href="https://santosliu.github.io/userscripts/ptt-mirror-redirect.user.js">PTT 鏡像站（MoPTT、BePTT）轉址到 PTT</a>
-            <a href="https://santosliu.github.io/userscripts/dm5-block-apppage.user.js">DM5 手機版移除 Android 轉 App 下載頁</a>
-        </div>
-        <footer>
-            <a href="https://santosliu.github.io/">← 回首頁</a>
-        </footer>
-    </div>
+<h1>篡改猴腳本</h1>
+<p class="hint">點擊連結後 Tampermonkey 會自動跳出安裝畫面</p>
+<div class="links">
+  <a href="https://santosliu.github.io/userscripts/clean-utm.user.js">全站清除 UTM 追蹤參數</a>
+  <a href="https://santosliu.github.io/userscripts/clean-fb-rdid.user.js">Facebook 清除 rdid</a>
+  <a href="https://santosliu.github.io/userscripts/clean-threads-params.user.js">Threads 清除 xmt/slof</a>
+  <a href="https://santosliu.github.io/userscripts/clean-ig-params.user.js">Instagram 貼文清除問號參數</a>
+  <a href="https://santosliu.github.io/userscripts/clean-youtube-list.user.js">YouTube 清除播放清單參數</a>
+  <a href="https://santosliu.github.io/userscripts/ptt-mirror-redirect.user.js">PTT 鏡像站（MoPTT、BePTT）轉址到 PTT</a>
+  <a href="https://santosliu.github.io/userscripts/dm5-block-apppage.user.js">DM5 手機版移除 Android 轉 App 下載頁</a>
+</div>
+<footer><a href="https://santosliu.github.io/">← 回首頁</a></footer>
 </body>
 </html>

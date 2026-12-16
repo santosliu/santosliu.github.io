@@ -1,81 +1,36 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>快速連結頁</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-        body {
-            font-family: Arial, sans-serif;
-            background: linear-gradient(to bottom, #4facfe, #00f2fe);
-            color: #fff;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            text-align: center;
-            padding: 20px 0;
-        }
-        .container {
-            max-width: 600px;
-            width: 90%;
-            background: rgba(0, 0, 0, 0.5);
-            padding: 20px;
-            border-radius: 10px;
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-        }
-        h1 {
-            font-size: 2em;
-            margin-bottom: 20px;
-        }
-        p {
-            margin-bottom: 20px;
-            font-size: 1.1em;
-        }
-        .links {
-            display: flex;
-            flex-direction: column;
-            gap: 15px;
-        }
-        .links a {
-            text-decoration: none;
-            color: #fff;
-            background: #0078d4;
-            padding: 10px 20px;
-            border-radius: 5px;
-            font-size: 1.1em;
-            font-weight: bold;
-            transition: background 0.3s ease;
-        }
-        .links a:hover {
-            background: #005bb5;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>快速連結頁</title>
+<style>
+  :root { color-scheme: light dark; --accent: #5D5CDE; }
+  body { font-family: system-ui, sans-serif; max-width: 560px; margin: 0 auto; padding: 32px 16px; }
+  h1 { text-align: center; margin: 0 0 8px; }
+  .hint { text-align: center; font-size: .9rem; opacity: .7; margin: 0 0 28px; }
+  .links { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+  .links a { display: block; padding: 14px 16px; border: 1px solid #8884; border-radius: 8px; color: inherit; text-decoration: none; transition: border-color .15s, background .15s; }
+  .links a:hover, .links a:focus-visible { border-color: var(--accent); background: #5D5CDE1a; }
+</style>
 </head>
 <body>
-    <div class="container">
-        <h1>常用工具</h1>
-        <p>看著慢慢死光的工具書籤，有些工具還是自己保留比較好</p>
-        <div class="links">
-            <a href="https://manga.santosliu.com/" target="_blank">漫畫推坑所</a>
-            <a href="https://santosliu.github.io/join-screenshots/" target="_blank">截圖拼接</a>
-            <a href="https://santosliu.github.io/rotate-text-to-vertical/" target="_blank">直行文字轉換</a>
-            <a href="https://santosliu.github.io/photogrid.html" target="_blank">左右圖片合併</a>
-            <a href="https://santosliu.github.io/photogrid-tb.html" target="_blank">上下圖片合併</a>
-            <a href="https://santosliu.github.io/zh-translate.html" target="_blank">簡繁轉換</a>
-            <a href="https://santosliu.github.io/random-code-gen.html" target="_blank">隨機碼產生器</a>
-            <a href="https://santosliu.github.io/pdf-to-markdown.html" target="_blank">PDF 轉 Markdown</a>
-            <a href="https://santosliu.github.io/social-crop.html" target="_blank">社群尺寸裁切預覽</a>
-            <a href="https://santosliu.github.io/watermark.html" target="_blank">Ludens 水印工具</a>
-            <a href="https://santosliu.github.io/unicode-converter.html" target="_blank">Unicode 轉換工具</a>
-            <a href="https://santosliu.github.io/userscripts/" target="_blank">篡改猴腳本</a>
-            <a href="https://santosliu.github.io/alarm.html" target="_blank">網頁鬧鐘</a>
-        </div>
-    </div>
+<h1>常用工具</h1>
+<p class="hint">看著慢慢死光的工具書籤，有些工具還是自己保留比較好</p>
+<div class="links">
+  <a href="https://manga.santosliu.com/" target="_blank">漫畫推坑所</a>
+  <a href="https://santosliu.github.io/join-screenshots/" target="_blank">截圖拼接</a>
+  <a href="https://santosliu.github.io/rotate-text-to-vertical/" target="_blank">直行文字轉換</a>
+  <a href="https://santosliu.github.io/photogrid.html" target="_blank">左右圖片合併</a>
+  <a href="https://santosliu.github.io/photogrid-tb.html" target="_blank">上下圖片合併</a>
+  <a href="https://santosliu.github.io/zh-translate.html" target="_blank">簡繁轉換</a>
+  <a href="https://santosliu.github.io/random-code-gen.html" target="_blank">隨機碼產生器</a>
+  <a href="https://santosliu.github.io/pdf-to-markdown.html" target="_blank">PDF 轉 Markdown</a>
+  <a href="https://santosliu.github.io/social-crop.html" target="_blank">社群尺寸裁切預覽</a>
+  <a href="https://santosliu.github.io/watermark.html" target="_blank">Ludens 水印工具</a>
+  <a href="https://santosliu.github.io/unicode-converter.html" target="_blank">Unicode 轉換工具</a>
+  <a href="https://santosliu.github.io/userscripts/" target="_blank">篡改猴腳本</a>
+  <a href="https://santosliu.github.io/alarm.html" target="_blank">網頁鬧鐘</a>
+</div>
 </body>
 </html>
