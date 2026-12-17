@@ -13,9 +13,12 @@
   main { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
   button, .btn { font: inherit; padding: 8px 16px; background: var(--accent); color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
   button:disabled { opacity: .3; cursor: default; }
-  .btn { display: block; text-align: center; padding: 14px; }
-  .btn:focus-within { outline: 2px solid; outline-offset: 2px; }
-  .btn input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .btn { display: block; width: 100%; text-align: center; padding: 14px; }
+  .tip, #msg { margin: 10px 0 0; }
+  #msg { color: #dc2626; opacity: 1; }
+  .pick { color: var(--accent); text-decoration: underline; cursor: pointer; }
+  .pick:focus-within { outline: 2px solid; outline-offset: 2px; }
+  .pick input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 
   .shot { position: relative; margin-bottom: 20px; user-select: none; --h: var(--accent); }
   .shot.local { --h: #f59e0b; }
@@ -51,7 +54,9 @@
 <main>
   <div>
     <div id="list"></div>
-    <label class="btn"><input type="file" id="file" accept="image/*" multiple>＋ 新增截圖（可多選、拖放或貼上）</label>
+    <button id="paste" class="btn">📋 貼上截圖（Ctrl+V）</button>
+    <p class="hint tip">複製截圖後直接按 Ctrl+V，或點上面按鈕貼上。也可以<label class="pick"><input type="file" id="file" accept="image/*" multiple>選擇檔案</label>或拖放進來。</p>
+    <p class="hint" id="msg" role="status"></p>
   </div>
   <div id="side" hidden>
     <div id="preview"><canvas id="cv"></canvas></div>
@@ -179,6 +184,7 @@ async function add(files) {
     try { await img.decode(); } catch { URL.revokeObjectURL(img.src); continue; }   // 壞檔就跳過
     shots.push(makeShot(img));
   }
+  $('msg').textContent = '';
   render();
 }
 
@@ -186,6 +192,20 @@ $('file').onchange = e => { add([...e.target.files]); e.target.value = ''; };
 document.ondragover = e => e.preventDefault();
 document.ondrop = e => { e.preventDefault(); add([...e.dataTransfer.files]); };
 document.onpaste = e => add([...e.clipboardData.files]);
+// 按鈕貼上：手機沒有 Ctrl+V，改用 Clipboard API 讀剪貼簿裡的圖片
+$('paste').onclick = async () => {
+  try {
+    const files = [];
+    for (const item of await navigator.clipboard.read()) {
+      const type = item.types.find(t => t.startsWith('image/'));
+      if (type) files.push(new File([await item.getType(type)], 'paste', { type }));
+    }
+    if (files.length) return add(files);
+    $('msg').textContent = '剪貼簿裡沒有圖片，請先複製截圖再貼上。';
+  } catch {
+    $('msg').textContent = '瀏覽器不允許讀取剪貼簿，請改按 Ctrl+V 或選擇檔案。';
+  }
+};
 
 $('dl').onclick = () => $('cv').toBlob(blob => {
   const a = document.createElement('a');
