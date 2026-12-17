@@ -24,17 +24,20 @@
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
             <!-- Left image upload -->
+            <p class="md:col-span-2 text-center text-sm text-gray-500 dark:text-gray-400">複製圖片後按 Ctrl+V：先填左側，再填右側。也可以點各區右上角的「貼上」指定位置。</p>
             <div id="uploadArea1" class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg p-4 flex flex-col items-center justify-center min-h-[200px] relative overflow-hidden">
                 <label for="image1" id="label1" class="cursor-pointer flex flex-col items-center justify-center w-full h-full absolute inset-0">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
-                    <span class="mt-2 text-sm text-gray-600 dark:text-gray-400">上傳左側圖片</span>
+                    <span class="mt-2 text-sm text-gray-600 dark:text-gray-400">按 Ctrl+V 貼上左側圖片</span>
+                    <span class="text-xs text-gray-400">或點此選擇檔案</span>
                 </label>
                 <div id="preview1" class="w-full h-full hidden relative">
                     <img id="previewImage1" class="max-h-full max-w-full object-contain absolute top-0 left-0 cursor-grab" alt="Preview 1" data-image-id="1">
                 </div>
                 <input type="file" id="image1" class="hidden" accept="image/*">
+                <button type="button" data-paste="1" class="absolute top-2 right-2 z-10 bg-primary text-white text-sm py-1 px-3 rounded-lg shadow">📋 貼上</button>
             </div>
             
             <!-- Right image upload -->
@@ -43,15 +46,18 @@
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
-                    <span class="mt-2 text-sm text-gray-600 dark:text-gray-400">上傳右側圖片</span>
+                    <span class="mt-2 text-sm text-gray-600 dark:text-gray-400">按 Ctrl+V 貼上右側圖片</span>
+                    <span class="text-xs text-gray-400">或點此選擇檔案</span>
                 </label>
                 <div id="preview2" class="w-full h-full hidden relative">
                     <img id="previewImage2" class="max-h-full max-w-full object-contain absolute top-0 left-0 cursor-grab" alt="Preview 2" data-image-id="2">
                 </div>
                 <input type="file" id="image2" class="hidden" accept="image/*">
+                <button type="button" data-paste="2" class="absolute top-2 right-2 z-10 bg-primary text-white text-sm py-1 px-3 rounded-lg shadow">📋 貼上</button>
             </div>
         </div>
         
+        <p id="pasteMsg" role="status" class="text-center text-sm text-red-600 -mt-2 mb-4"></p>
         <div class="bg-gray-100 dark:bg-gray-800 rounded-lg p-4 mb-6">
             <div class="flex flex-col md:flex-row gap-4 mb-4">
                 <div class="flex-1">
@@ -83,7 +89,8 @@
                 </div>
             </div>
             
-            <div class="flex justify-center">
+            <div class="flex justify-center gap-3">
+                <button id="copyBtn" class="bg-primary hover:bg-primary/80 text-white py-2 px-6 rounded-lg shadow-md transition">📋 複製圖片</button>
                 <a id="downloadBtn" href="#" download="merged_image.png" class="bg-green-600 hover:bg-green-700 text-white py-2 px-6 rounded-lg shadow-md transition flex items-center">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
@@ -91,6 +98,7 @@
                     下載合併圖片
                 </a>
             </div>
+            <p id="msg" role="status" class="text-center text-sm text-gray-500 dark:text-gray-400 mt-3"></p>
         </div>
     </div>
 
@@ -141,54 +149,61 @@
         let startX, startY; // Mouse start position
         let currentOffsetX, currentOffsetY; // Current image offset
 
-        // Image upload handlers
-        document.getElementById('image1').addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function(event) {
-                    const img = new Image();
-                    img.onload = function() {
-                        image1 = img;
-                        previewImage1.src = event.target.result;
-                        preview1Container.classList.remove('hidden');
-                        label1.classList.add('hidden'); // Hide label after image upload
-                        
-                        // Reset offset and position for new image
-                        image1OffsetX = 0;
-                        image1OffsetY = 0;
-                        previewImage1.style.left = '0px';
-                        previewImage1.style.top = '0px';
-                        checkEnableMerge();
-                    };
-                    img.src = event.target.result;
+        // 載入圖片到左(1)/右(2)欄，來源可以是選擇檔案、Ctrl+V 或貼上按鈕
+        function loadInto(n, file) {
+            if (!file || !file.type.startsWith('image/')) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    const preview = n === 1 ? previewImage1 : previewImage2;
+                    if (n === 1) { image1 = img; image1OffsetX = 0; image1OffsetY = 0; }
+                    else { image2 = img; image2OffsetX = 0; image2OffsetY = 0; }
+                    preview.src = event.target.result;
+                    preview.style.left = '0px';
+                    preview.style.top = '0px';
+                    (n === 1 ? preview1Container : preview2Container).classList.remove('hidden');
+                    (n === 1 ? label1 : label2).classList.add('hidden');
+                    document.getElementById('pasteMsg').textContent = '';
+                    checkEnableMerge();
                 };
-                reader.readAsDataURL(file);
-            }
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        document.getElementById('image1').addEventListener('change', e => loadInto(1, e.target.files[0]));
+        document.getElementById('image2').addEventListener('change', e => loadInto(2, e.target.files[0]));
+
+        // Ctrl+V：一次貼兩張就左右各一；貼一張就先填空的那欄，兩欄都有圖時換掉右側
+        document.addEventListener('paste', e => {
+            const files = [...e.clipboardData.files].filter(f => f.type.startsWith('image/'));
+            if (files.length >= 2) { loadInto(1, files[0]); loadInto(2, files[1]); }
+            else if (files.length) loadInto(image1 ? 2 : 1, files[0]);
         });
 
-        document.getElementById('image2').addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function(event) {
-                    const img = new Image();
-                    img.onload = function() {
-                        image2 = img;
-                        previewImage2.src = event.target.result;
-                        preview2Container.classList.remove('hidden');
-                        label2.classList.add('hidden'); // Hide label after image upload
+        // 貼上按鈕：手機沒有 Ctrl+V，改用 Clipboard API
+        const msg = document.getElementById('msg');
+        document.querySelectorAll('[data-paste]').forEach(btn => btn.addEventListener('click', async () => {
+            try {
+                for (const item of await navigator.clipboard.read()) {
+                    const type = item.types.find(t => t.startsWith('image/'));
+                    if (type) return loadInto(+btn.dataset.paste, new File([await item.getType(type)], 'paste', { type }));
+                }
+                showPasteError('剪貼簿裡沒有圖片，請先複製圖片再貼上。');
+            } catch {
+                showPasteError('瀏覽器不允許讀取剪貼簿，請改按 Ctrl+V 或點區塊選擇檔案。');
+            }
+        }));
+        function showPasteError(text) { document.getElementById('pasteMsg').textContent = text; }
 
-                        // Reset offset and position for new image
-                        image2OffsetX = 0;
-                        image2OffsetY = 0;
-                        previewImage2.style.left = '0px';
-                        previewImage2.style.top = '0px';
-                        checkEnableMerge();
-                    };
-                    img.src = event.target.result;
-                };
-                reader.readAsDataURL(file);
+        // 複製合併結果（剪貼簿只收 PNG；傳 Promise 讓 Safari 不會失去使用者手勢）
+        document.getElementById('copyBtn').addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': new Promise(r => canvas.toBlob(r, 'image/png')) })]);
+                msg.textContent = '已複製，可以直接貼到其他地方。';
+            } catch {
+                msg.textContent = '瀏覽器不允許複製圖片，請改用下載。';
             }
         });
 
@@ -250,6 +265,7 @@
             
             // Update download link
             downloadBtn.href = canvas.toDataURL('image/png');
+            msg.textContent = '';
             
             // Scroll to result
             resultContainer.scrollIntoView({ behavior: 'smooth' });
